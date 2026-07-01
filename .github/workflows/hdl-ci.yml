@@ -1,0 +1,73 @@
+name: HDL CI
+
+# چه زمانی اجرا بشه:
+# - هر push به main
+# - هر Pull Request به main (خیلی مهم — یعنی قبل از merge شدن چک می‌شه)
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ---------------------------------------------------------------------
+  # Job 1: Lint — چک سریع سلامت RTL، بدون شبیه‌سازی کامل
+  # ---------------------------------------------------------------------
+  lint:
+    name: Lint RTL (Verilator)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Verilator
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y verilator
+          verilator --version
+
+      - name: Run lint on all modules
+        run: |
+          chmod +x scripts/lint.sh
+          ./scripts/lint.sh
+
+  # ---------------------------------------------------------------------
+  # Job 2: Simulate — هر ماژول رو با تست‌بنچ self-checking خودش اجرا می‌کنه
+  #
+  # از matrix strategy استفاده می‌کنیم: یعنی وقتی EP12، EP13 و... اضافه
+  # کردی، فقط اسم پوشه‌شون رو به لیست پایین اضافه کن — بقیه خودکاره.
+  # ---------------------------------------------------------------------
+  simulate:
+    name: Simulate & Verify (${{ matrix.module }})
+    needs: lint   # اول باید lint پاس بشه، بعد بریم سراغ شبیه‌سازی سنگین‌تر
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false   # اگه یک ماژول fail شد، بقیه هم اجرا بشن (تصویر کامل بگیریم)
+      matrix:
+        module:
+          - 01_rgb_to_gray
+          # - 02_brightness_contrast   <-- وقتی EP12 اضافه شد، این خط رو باز کن
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Verilator
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y verilator
+
+      - name: Build and run testbench
+        run: |
+          chmod +x scripts/simulate.sh
+          ./scripts/simulate.sh ${{ matrix.module }}
+
+      # این مرحله همیشه اجرا می‌شه (حتی اگه تست fail بشه)، تا لاگ رو
+      # به عنوان یک فایل قابل‌دانلود کنار run نتیجه نگه داریم.
+      - name: Upload simulation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-log-${{ matrix.module }}
+          path: build/${{ matrix.module }}/sim_result.log
+          retention-days: 30
