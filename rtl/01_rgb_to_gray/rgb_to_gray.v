@@ -41,7 +41,14 @@ module rgb_to_gray (
     // Fixed-point weighted sum (BT.601 coefficients scaled by 256)
     // Max value = (77+150+29)*255 = 65280  -> fits safely in 16 bits
     // ------------------------------------------------------------------
+    // NOTE: only gray_sum[15:8] is consumed below (equivalent to >>8,
+    // i.e. dividing by 256). The lower 8 bits [7:0] are the fixed-point
+    // fractional remainder and are intentionally discarded (truncation,
+    // not rounding). This is by design, not a bug -- so we scope-disable
+    // Verilator's UNUSEDSIGNAL warning for just this signal.
+    /* verilator lint_off UNUSEDSIGNAL */
     wire [15:0] gray_sum;
+    /* verilator lint_on UNUSEDSIGNAL */
     assign gray_sum = (77 * R) + (150 * G) + (29 * B);
 
     // ------------------------------------------------------------------
