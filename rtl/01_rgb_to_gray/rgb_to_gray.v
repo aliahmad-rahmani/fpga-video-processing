@@ -50,7 +50,6 @@ module rgb_to_gray (
     wire [15:0] gray_sum;
     /* verilator lint_on UNUSEDSIGNAL */
     assign gray_sum = (77 * R) + (150 * G) + (29 * B);
-
     // ------------------------------------------------------------------
     // Single pipeline stage: register output, propagate tvalid/tlast
     // ------------------------------------------------------------------
