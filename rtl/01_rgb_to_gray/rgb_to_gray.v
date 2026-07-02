@@ -38,18 +38,17 @@ module rgb_to_gray (
     wire [7:0] B = s_tdata[7:0];
 
     // ------------------------------------------------------------------
-    // Fixed-point weighted sum (BT.601 coefficients scaled by 256)
-    // Max value = (77+150+29)*255 = 65280  -> fits safely in 16 bits
+    // Fixed-point weighted sum + truncation (BT.601 coefficients x256)
+    // Max intermediate value = (77+150+29)*255 = 65280 -> fits in 16 bits
+    //
+    // NOTE: the sum and the right-shift-by-8 (>>8, i.e. divide by 256)
+    // are combined into ONE expression on purpose. This avoids ever
+    // creating a separate 16-bit signal whose lower 8 bits go unused --
+    // so there is nothing for a linter to flag, and no pragma is needed.
     // ------------------------------------------------------------------
-    // NOTE: only gray_sum[15:8] is consumed below (equivalent to >>8,
-    // i.e. dividing by 256). The lower 8 bits [7:0] are the fixed-point
-    // fractional remainder and are intentionally discarded (truncation,
-    // not rounding). This is by design, not a bug -- so we scope-disable
-    // Verilator's UNUSEDSIGNAL warning for just this signal.
-    /* verilator lint_off UNUSEDSIGNAL */
-    wire [15:0] gray_sum;
-    /* verilator lint_on UNUSEDSIGNAL */
-    assign gray_sum = (77 * R) + (150 * G) + (29 * B);
+    wire [7:0] gray_value;
+    assign gray_value = ((77 * R) + (150 * G) + (29 * B)) >> 8;
+
     // ------------------------------------------------------------------
     // Single pipeline stage: register output, propagate tvalid/tlast
     // ------------------------------------------------------------------
@@ -59,7 +58,7 @@ module rgb_to_gray (
             m_tvalid <= 1'b0;
             m_tlast  <= 1'b0;
         end else if (s_tvalid && m_tready) begin
-            m_tdata  <= gray_sum[15:8];   // equivalent to >> 8
+            m_tdata  <= gray_value;
             m_tvalid <= s_tvalid;
             m_tlast  <= s_tlast;
         end else if (m_tready) begin
