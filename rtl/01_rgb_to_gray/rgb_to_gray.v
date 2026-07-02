@@ -12,6 +12,7 @@
 // Author      : Ali Ahmad Rahmani
 // Standard    : ITU-R BT.601 (SDTV). See BT.709 variant for HD pipelines.
 //=============================================================================
+`timescale 1ns / 1ps
 
 module rgb_to_gray (
     input  wire        clk,
