@@ -39,7 +39,7 @@ module tb_rgb_to_gray;
     // Clock generation: 100 MHz
     // Uses initial + forever (NOT a clocked always block), so this is
     // simulation-only timing control, not sequential hardware logic --
-    // Verilator won't flag it as needing non-blocking assignment.
+    // the linter won't flag it as needing non-blocking assignment.
     // ------------------------------------------------------------------
     initial begin
         clk = 0;
